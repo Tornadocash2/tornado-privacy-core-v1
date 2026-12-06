@@ -31,7 +31,7 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
-          version: stable
+          version: v1.8.6
 
       - name: Use Node.js
         uses: actions/setup-node@v4
@@ -123,7 +123,16 @@ jobs:
         run: yarn --frozen-lockfile --network-concurrency 1
 
       - name: Run Medusa
-        run: medusa fuzz --test-limit 200000
+        shell: bash
+        run: |
+          compiler=$(mktemp)
+          trap 'rm -f "$compiler"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://raw.githubusercontent.com/argotorg/solc-bin/gh-pages/linux-amd64/solc-linux-amd64-v0.8.28+commit.7893614a' \
+            --output "$compiler"
+          printf '%s  %s\n' '9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25' "$compiler" | sha256sum --check -
+          chmod +x "$compiler"
+          FOUNDRY_SOLC="$compiler" medusa fuzz --test-limit 200000
 
   upload-coverage:
     name: Upload Coverage
